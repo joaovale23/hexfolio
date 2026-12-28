@@ -72,6 +72,9 @@ management:
     # O e-mail é processado pela fila: uma falha no SMTP não deve derrubar o health check da API.
     mail:
       enabled: false
+    # Um health check frequente que consulta o banco impede o Neon de dormir. Banco fora do ar já impede a API de subir.
+    db:
+      enabled: false
 
 ---
 spring:
@@ -104,8 +107,13 @@ spring:
     url: ${DATABASE_URL}
     username: ${DATABASE_USERNAME}
     password: ${DATABASE_PASSWORD}
+    # O Neon só dorme (e para de gastar a cota de 100 CU-horas/mês) depois de 5 min sem consultas. Por isso o
+    # pool esvazia quando ninguém usa a API: sem conexões ociosas e sem o ping que o Hikari faz a cada 2 min.
     hikari:
       maximum-pool-size: 5
+      minimum-idle: 0
+      idle-timeout: 60000
+      keepalive-time: 0
   mail:
     host: ${SMTP_HOST:smtp-relay.brevo.com}
     # O plano gratuito do Render bloqueia a saída pelas portas 25, 465 e 587. A Brevo também atende na 2525.

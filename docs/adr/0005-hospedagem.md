@@ -12,7 +12,7 @@ O objetivo é custo zero. Desde a proposta original, as contas novas no Fly.io p
 |---|---|---|
 | Front | GitHub Pages | Gratuito, deploy pelo GitHub Actions |
 | API | **Render, plano Free**, região Ohio | Gratuito, sem cartão, roda a imagem Docker do repositório (`render.yaml`) |
-| Manter a API acordada | Ping externo a cada 10 min (cron-job.org) em `GET /actuator/health`, que responde em poucos bytes | O plano Free dorme após 15 min sem tráfego. Uma única API ligada o mês todo (744 h) cabe nas 750 h gratuitas |
+| Manter a API acordada | Ping externo a cada 10 min (cron-job.org) em `GET /actuator/health/liveness`, que responde em poucos bytes e não consulta o banco | O plano Free dorme após 15 min sem tráfego. Uma única API ligada o mês todo (744 h) cabe nas 750 h gratuitas |
 | Banco | **Neon, plano Free**, AWS us-east-2 | O Postgres gratuito do Render expira em 30 dias. O Neon fica na mesma região da API |
 | Fila | AWS SQS, us-east-2 | [ADR 0002](0002-sqs-para-contato.md). 1 milhão de requisições/mês gratuitas |
 | E-mail | Brevo (SMTP), plano Free | 300 e-mails/dia, sem cartão |
@@ -27,6 +27,7 @@ Medidos num container com os mesmos limites:
 - **Inicialização:** cerca de 2 min 30 s. Só acontece em deploys e reinícios.
 - **Primeira requisição:** caía de 12,5 s para 3 s com o aquecimento na subida (`WarmUpConfiguration`) e o `DispatcherServlet` inicializado no startup.
 - **SMTP:** o plano gratuito do Render bloqueia a saída pelas portas 25, 465 e 587, então a API usa a porta 2525 da Brevo, com tempo limite de 10 s.
+- **Neon:** a cota gratuita é de 100 CU-horas por mês, e o banco só dorme após 5 min sem consultas. Por isso o health check não toca no banco e o pool de conexões esvazia quando ninguém usa a API.
 - **SQS:** espera longa de 20 s por consulta, para manter o consumo de requisições bem abaixo da cota gratuita.
 
 ## Consequências

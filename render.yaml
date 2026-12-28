@@ -8,7 +8,8 @@ services:
     region: ohio
     dockerContext: ./backend
     dockerfilePath: ./backend/Dockerfile
-    healthCheckPath: /actuator/health
+    # Liveness não consulta o banco. O Render chama este endereço o tempo todo: com /actuator/health, o Neon nunca dormia.
+    healthCheckPath: /actuator/health/liveness
     autoDeploy: true
     buildFilter:
       paths:
